@@ -22,7 +22,7 @@
       height: 100vh;
       display: flex;
       justify-content: center;
-      align-items: center;   /* helps ensure the centered stack is actually visible */
+      align-items: center;
       overflow: hidden;      /* desktop: no scroll */
     }
 
@@ -32,7 +32,7 @@
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      min-height: 100vh;     /* more robust than height: 100% */
+      min-height: 100vh;
     }
 
     /* --- Block 1: Image --- */
@@ -41,6 +41,7 @@
       height: 2.1in;
       object-fit: cover;
       display: block;
+      cursor: pointer;
     }
 
     /* --- Spacers --- */
@@ -68,7 +69,7 @@
       user-select: none;
     }
 
-    /* --- Block 3: Description --- */
+    /* --- Block 3: Description / Buy --- */
     .block-text {
       width: 2in;
       height: 2in;       /* desktop: reserved square */
@@ -77,9 +78,37 @@
       font-size: 8pt;
     }
 
-    /* Hidden by default; becomes normal-flow content when shown */
-    #what-text { display: none; }
-    #what-text.show { display: block; }
+    /* Hidden by default; one panel shown at a time */
+    #what-text, #buy-text { display: none; }
+    #what-text.show, #buy-text.show { display: block; }
+
+    .block-text a {
+      color: #000;
+      text-decoration: underline;
+    }
+
+    /* --- Enlarged view (the 9-square grid) --- */
+    .viewer {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: #fff;
+      justify-content: center;
+      align-items: center;
+      overflow: hidden;
+      cursor: pointer;
+      z-index: 10;
+    }
+    .viewer.show { display: flex; }
+
+    .viewer img {
+      width: 7.2in;
+      height: 7.2in;
+      max-width: none;
+      flex-shrink: 0;       /* keeps the image from shrinking to fit the screen */
+      object-fit: cover;
+      display: block;
+    }
 
     /* --- Mobile overrides --- */
     @media (max-width: 768px) {
@@ -105,11 +134,11 @@
 </head>
 
 <body>
-  <div class="layout"></div></div>
+  <div class="layout">
 
     <!-- Block 1 -->
     <div class="block block-image">
-      <img src="squareyear-dotgrid.png" alt="Square Year graphic">
+      <img id="grid-img" src="squareyear-dotgrid.png" alt="Square Year graphic">
     </div>
 
     <div class="spacer"></div>
@@ -131,9 +160,26 @@
 
     <!-- Block 3 -->
     <div class="block block-text">
-      <div id="what-text"></div></div>
+      <div id="what-text">
         A year as a unit, all at once. A series of days and their astronomical qualities, set in a proportionally equal array. Weeks and months are coordination tools. Their disproportions distort the experience of the year as a unit over time. 19 days ago was 19 days ago. The particular system of our time dates to 1582. We’ve had a day one and we’ve had a day ever since. The count proceeds evenly, without pause, emphasis, or omission. Days resolve into positions without names. The form of a square year.
+      </div>
 
+      <div id="buy-text">
+        Square Year 2027.<br>
+        [Size] × [Size] in.<br>
+        [Paper / printing].<br>
+        $[Price]<br>
+        <br>
+        <!-- When ready: replace "#" with your Stripe Payment Link -->
+        <a href="#">Order</a>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Enlarged view: covers the full 9-square grid -->
+  <div class="viewer" id="viewer">
+    <img src="squareyear-enhance.png" alt="Square Year calendar">
   </div>
 
   <script>
@@ -141,7 +187,12 @@
       const square = document.getElementById('square');
       const year = document.getElementById('year');
       const what = document.getElementById('what');
+      const buy = document.getElementById('buy');
       const whatText = document.getElementById('what-text');
+      const buyText = document.getElementById('buy-text');
+      const gridImg = document.getElementById('grid-img');
+      const viewer = document.getElementById('viewer');
+      const panels = [whatText, buyText];
 
       square.addEventListener('click', () => {
         square.textContent = square.textContent === "Square" ? "19x19+" : "Square";
@@ -151,15 +202,27 @@
         year.textContent = year.textContent === "Year" ? "2027" : "Year";
       });
 
-      what.addEventListener('click', () => {
-        const isShowing = whatText.classList.toggle('show');
+      // Shows one panel at a time; clicking the same one again hides it
+      function togglePanel(target) {
+        const willShow = !target.classList.contains('show');
+        panels.forEach(p => p.classList.remove('show'));
 
-        if (isShowing && window.matchMedia('(max-width: 768px)').matches) {
-          requestAnimationFrame(() => {
-            whatText.scrollIntoView({ behavior: 'smooth', block: 'start' });
-          });
+        if (willShow) {
+          target.classList.add('show');
+          if (window.matchMedia('(max-width: 768px)').matches) {
+            requestAnimationFrame(() => {
+              target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            });
+          }
         }
-      });
+      }
+
+      what.addEventListener('click', () => togglePanel(whatText));
+      buy.addEventListener('click', () => togglePanel(buyText));
+
+      // Enlarged image: click the grid to open, click anywhere to close
+      gridImg.addEventListener('click', () => viewer.classList.add('show'));
+      viewer.addEventListener('click', () => viewer.classList.remove('show'));
     });
   </script>
 </body>
